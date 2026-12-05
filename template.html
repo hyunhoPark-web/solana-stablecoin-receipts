@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solana Stablecoin Receipts</title>
+  <style>
+    :root { color-scheme: light; --ink: #142844; --muted: #42556a; --line: #d3dfdc; --accent: #087765;
+      --surface: #fff; --washed: #eef8f3; font-family: "Segoe UI", system-ui, sans-serif;
+      background: #f5f8f6; color: var(--ink); font-size: 16px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.55; }
+    a { color: #0c6759; text-underline-offset: .17em; }
+    button { cursor: pointer; font: inherit; text-align: center; }
+    :focus-visible { outline: 3px solid #a95110; outline-offset: 4px; }
+    header { background: #112941; color: white; }
+    .frame { max-width: 1130px; margin: auto; padding-inline: clamp(18px, 5vw, 58px); }
+    .intro { padding-block: clamp(36px, 7vw, 72px); }
+    .intro p { max-width: 65ch; margin: .85rem 0 0; color: #d6e7e5; }
+    .intro .captured { font-size: .9rem; color: #bce0d3; }
+    h1 { font-size: clamp(2.05rem, 5.8vw, 4.1rem); font-weight: 700; line-height: 1.04;
+      margin: 0; letter-spacing: -.053em; }
+    h2 { margin: 0 0 .5rem; font-size: clamp(1.3rem, 2.8vw, 1.8rem); line-height: 1.2; letter-spacing: -.025em; }
+    main { padding-block: clamp(22px, 4vw, 44px); }
+    .actions, .asset-tabs, .source-links { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+    .actions { justify-content: space-between; margin-bottom: 1.2rem; }
+    .actions button { border: 1px solid #acbfba; border-radius: 8px; min-height: 42px; padding: .5rem .85rem; background: white; color: var(--ink); font-weight: 650; }
+    .asset-tabs button[aria-pressed="true"], #save { background: #066755; border-color: #066755; color: white; }
+    section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: clamp(15px, 3.5vw, 32px); margin-bottom: 1.15rem; }
+    .identity { border-left: 4px solid #087765; }
+    .identity p, section p { margin: .55rem 0; }
+    .muted { color: var(--muted); font-size: .92rem; }
+    code { overflow-wrap: anywhere; font-size: .87rem; }
+    .metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 1rem 0; }
+    .metric { border: 1px solid var(--line); background: #f5f8f7; padding: .85rem; border-radius: 8px; }
+    .metric strong { display: block; line-height: 1.2; font-size: 1.5rem; margin: .3rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .metric.highlight { background: var(--washed); }
+    details { margin-top: .8rem; }
+    summary { color: var(--accent); cursor: pointer; font-weight: 650; padding: .25rem 0; }
+    .bars { margin: .8rem 0 .15rem; padding: 0; list-style: none; }
+    .pool { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; align-items: baseline; gap: .55rem; padding: .65rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    .pool div, .pool a { overflow-wrap: anywhere; min-width: 0; }
+    .pool .number { text-align: right; }
+    .pool .market-note { display: block; font-size: .83rem; color: var(--muted); }
+    .rail { width: 100%; height: 4px; margin-top: 4px; border-radius: 99px; background: #e4eeea; overflow: hidden; }
+    .rail span { display: block; height: 100%; border-radius: 99px; background: #14967f; }
+    .source-links { gap: 1rem; }
+    .digest { margin: .8rem 0; }
+    .status { line-height: 1.35; }
+    @media(max-width: 620px) {
+      .metrics { grid-template-columns: minmax(0,1fr); }
+      .metric { display: grid; grid-template-columns: minmax(125px,1fr) minmax(0,1fr); align-items: center; gap: .6rem; }
+      .metric strong { text-align: right; font-size: 1.125rem; }
+      .pool { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
+      .pool .price { text-align: left; }
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="frame intro">
+      <h1>Solana stablecoin receipts</h1>
+      <p>Check which pools contain an issuer's mint, see where reported reserves are concentrated, and keep the source evidence with your research.</p>
+      <p class="captured" id="captured"></p>
+      <p class="captured">Data by <a style="color:inherit" href="https://www.coingecko.com/en/api">CoinGecko API</a></p>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="actions">
+      <div class="asset-tabs" role="group" aria-label="Select a stablecoin">
+        <button type="button" data-asset="USDC" aria-pressed="true">USDC</button>
+        <button type="button" data-asset="PYUSD" aria-pressed="false">PYUSD</button>
+      </div>
+      <button type="button" id="save">Download source receipt</button>
+    </div>
+    <section class="identity" aria-labelledby="identity-heading">
+      <h2 id="identity-heading"></h2>
+      <p><code id="mint"></code></p>
+      <p id="supply"></p>
+      <p class="muted"><a id="issuer-link" href="">Issuer's published mint</a> · <a id="solana-link" href="https://solana.com/developers/docs/rpc/http/gettokensupply">Solana finalized supply method</a></p>
+    </section>
+    <section aria-labelledby="compare-heading">
+      <h2 id="compare-heading">Check the symbol search</h2>
+      <p>The amounts below use the same CoinGecko search page and cover both assets in each pool. Pools with missing reserves are excluded from the sums.</p>
+      <div class="metrics">
+        <div class="metric"><span>All symbol matches</span><strong id="symbol-total"></strong></div>
+        <div class="metric highlight"><span>Includes issuer mint</span><strong id="verified-total"></strong></div>
+        <div class="metric"><span>Neither side is issuer mint</span><strong id="excluded-total"></strong></div>
+      </div>
+      <p id="compare-note" class="muted"></p>
+      <p id="excluded-share" class="muted" hidden></p>
+      <details><summary id="differences">Inspect pools without the issuer mint</summary><ul class="bars" id="different-pools"></ul><p id="none" class="muted" hidden></p></details>
+    </section>
+    <section aria-labelledby="pool-heading">
+      <h2 id="pool-heading">Pools for the exact mint</h2>
+      <p id="pool-note"></p>
+      <p class="muted">Pool reserves cover both assets in a pair. Prices are the reported per-pool value for the matching mint; trade quotes depend on route and size.</p>
+      <ul class="bars" id="top-pools"></ul>
+      <details id="more"><summary>Show remaining pools</summary><ul class="bars" id="other-pools"></ul></details>
+    </section>
+    <section aria-labelledby="source-heading">
+      <h2 id="source-heading">Source evidence</h2>
+      <p class="muted">This receipt records observed results and a checksum. The checksum can detect later edits to the saved data.</p>
+      <div class="source-links">
+        <a href="https://www.coingecko.com/en/api">Data by CoinGecko API</a>
+        <a href="https://docs.coingecko.com/reference/search-pools">Search method</a>
+        <a href="https://docs.coingecko.com/reference/top-pools-contract-address">Mint pool method</a>
+      </div>
+      <p class="digest"><code id="digest"></code></p>
+      <p class="muted status" id="integrity" aria-live="polite">Checking receipt integrity…</p>
+    </section>
+  </main>
+  <script type="application/json" id="snapshot">SNAPSHOT_PAYLOAD_MARKER</script>
+  <script>
+    const get = (id) => document.getElementById(id);
+    const packet = JSON.parse(get("snapshot").textContent);
+    const data = JSON.parse(packet.canonical_json);
+    const dollars = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+    const price = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:4,maximumFractionDigits:6});
+    const cents = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+    const percent = new Intl.NumberFormat("en-US",{style:"percent",maximumFractionDigits:2});
+    const integer = new Intl.NumberFormat("en-US");
+    const format = (amount, formatter=dollars) => amount === null ? "—" : formatter.format(Number(amount));
+    const set = (id,value) => { get(id).textContent = value; };
+    function cash(amount) {
+      const value = Number(amount);
+      if (value > 0 && value < 0.01) return "<$0.01";
+      return format(amount,value < 10 && value > 0 ? cents : dollars);
+    }
+
+    function makeNode(tag, className, value) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (value !== undefined) node.textContent = value;
+      return node;
+    }
+
+    function poolItem(item, largest) {
+      const row = makeNode("li","pool");
+      const market = makeNode("div");
+      const address = makeNode("a","",item.name);
+      address.href = "https://www.geckoterminal.com/solana/pools/" + encodeURIComponent(item.address);
+      const sides = [item.base_symbol || "base", item.quote_symbol || "quote"];
+      const side = item.matched_side ? " · " + item.matched_side + " mint" : "";
+      market.append(address, makeNode("span","market-note",item.dex + " · " + sides.join(" / ") + side));
+      const reserve = makeNode("div","number",cash(item.reserve_usd));
+      const bar = makeNode("div","rail");
+      const fill = makeNode("span");
+      fill.style.width = (largest ? Math.min(100, Number(item.reserve_usd || 0)*100/largest) : 0) + "%";
+      bar.setAttribute("aria-hidden","true");
+      bar.append(fill);
+      reserve.setAttribute("aria-label","Reported pool reserves: " + cash(item.reserve_usd));
+      reserve.append(bar);
+      const quoted = makeNode("span","number price",format(item.matched_price_usd,price));
+      quoted.setAttribute("aria-label","Matched mint price: " + quoted.textContent);
+      const volume = makeNode("span","number","24h " + format(item.volume_24h_usd));
+      row.append(market,reserve,quoted,volume);
+      return row;
+    }
+
+    function select(symbol) {
+      const asset = data.assets[symbol];
+      for (const button of document.querySelectorAll("[data-asset]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.asset === symbol));
+      }
+      set("identity-heading",symbol + " · " + asset.issuer);
+      set("mint",asset.mint);
+      const [whole,decimal] = asset.solana_supply.amount.split(".");
+      const amount = integer.format(BigInt(whole)) + (decimal ? "." + decimal : "");
+      set("supply",amount + " tokens · finalized slot " + integer.format(asset.solana_supply.slot));
+      get("issuer-link").href = asset.issuer_url;
+      set("symbol-total",format(asset.symbol_only_reserves_usd));
+      set("verified-total",format(asset.verified_reserves_usd));
+      set("excluded-total",format(asset.nonmatching_reserves_usd));
+      set("compare-note",asset.name_search_page.length + " unique search results · "
+        + asset.symbol_only_pool_count + " symbol matches · " + asset.verified_pool_count
+        + " issuer-mint matches · " + asset.unknown_reserve_count + " missing reserve values among symbol matches.");
+      const different = asset.name_search_page.filter(row=>row.symbol_match && !row.matched_side);
+      const largestDifferent = Math.max(0,...different.map(item=>Number(item.reserve_usd || 0)));
+      get("different-pools").replaceChildren(...different.map(item=>poolItem(item,largestDifferent)));
+      get("none").hidden = different.length > 0;
+      set("none",asset.symbol_only_pool_count
+        ? "Every symbol-matched pool on this page contained the published issuer mint on at least one side."
+        : "No matching symbol was returned on this page.");
+      const knownPools = asset.symbol_only_pool_count - asset.unknown_reserve_count;
+      const reported = Number(asset.symbol_only_reserves_usd);
+      get("excluded-share").hidden = !different.length || reported <= 0;
+      if (!get("excluded-share").hidden) {
+        const share = percent.format(Number(asset.nonmatching_reserves_usd) / reported);
+        set("excluded-share",share + " of reserves reported by " + knownPools
+          + " symbol-matched pools were in pools without the issuer mint.");
+      }
+      const pools = asset.issuer_pool_page;
+      const reserves = pools.map(row=>Number(row.reserve_usd||0));
+      const total = reserves.reduce((a,b)=>a+b,0);
+      const top = new Intl.NumberFormat("en-US",{style:"percent",maximumFractionDigits:1});
+      const share = total > 0 ? " · largest pool has " + top.format(reserves[0]/total) + " of reported reserves on this page" : "";
+      set("pool-note",pools.length + " unique pools from the first mint-ranked page" + share + ".");
+      get("top-pools").replaceChildren(...pools.slice(0,5).map(item=>poolItem(item,reserves[0])));
+      get("other-pools").replaceChildren(...pools.slice(5).map(item=>poolItem(item,reserves[0])));
+      get("more").hidden = pools.length <= 5;
+    }
+
+    for (const button of document.querySelectorAll("[data-asset]")) {
+      button.addEventListener("click",()=>select(button.dataset.asset));
+    }
+    get("save").addEventListener("click",()=>{
+      const url = URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)],{type:"application/json"}));
+      const link = makeNode("a");
+      link.href=url; link.download="solana-stablecoin-receipt.json"; link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    set("captured","Solana mainnet · Recorded " + new Date(data.to_utc).toISOString().replace("T"," ").slice(0,19) + " UTC");
+    set("digest",packet.sha256);
+    select("USDC");
+    (async ()=>{
+      try {
+        const bytes = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(packet.canonical_json));
+        const actual = [...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
+        set("integrity", actual===packet.sha256 ? "Checksum verified on this device." : "Checksum mismatch. Refresh the original receipt.");
+      } catch {
+        set("integrity","Checksum recorded. This browser could not verify it.");
+      }
+    })();
+  </script>
+</body>
+</html>

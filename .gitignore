@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+demo-video/
+snapshot-01/release-check-*.png
+.wrangler/
