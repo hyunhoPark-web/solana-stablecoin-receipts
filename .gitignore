@@ -6,3 +6,9 @@ __pycache__/
 demo-video/
 snapshot-01/release-check-*.png
 .wrangler/
+local-*/
+local-*.html
+snapshot-*/
+!snapshot-01/
+PROJECT_CONTEXT.md
+.venv/
