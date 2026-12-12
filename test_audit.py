@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from audit import ASSETS, HERE, classify, compare, load, render, summarize
+from audit import ASSETS, HERE, classify, compare, load, render, reserve_change, summarize
 
 
 class AuditTests(unittest.TestCase):
@@ -81,6 +81,34 @@ class AuditTests(unittest.TestCase):
         self.assertIsNone(stats["volume"]["share"])
         self.assertIsNone(stats["reserve"]["total"])
         self.assertEqual(stats["volume"]["total"], "0")
+
+    def test_page_and_same_pools_move_opposite_ways(self):
+        def pair(a, b):
+            return [{"reserve": {"total": n}} for n in (a, b)]
+        page = pair("200.02", "122.01")
+        self.assertEqual(reserve_change(page, pair("99.99", "100.01")),
+                         ["0.02", "-78.03", "-78.01"])
+        self.assertIsNone(reserve_change(page, pair(None, None)))
+        self.assertIsNone(reserve_change(pair(None, "100"), pair("1", "1")))
+        self.assertEqual(reserve_change(page, pair("0", "0")), ["0", "-78.01", "-78.01"])
+
+    def test_no_shared_reserve_pair(self):
+        for row in self.asset["name_search_page"]:
+            row["reserve_usd"] = None
+        result = compare(self.path, self.later())
+        self.assertIsNone(result["reserve_change_usd"]["PYUSD"])
+        self.assertIn('"PYUSD":null', render(result))
+
+    def test_published_comparison_links_to_first_receipt(self):
+        published = HERE / "snapshot-01"
+        receipt = json.loads(self.path.read_text(encoding="utf-8"))
+        page = (published / "index.html").read_text(encoding="utf-8")
+        self.assertIn('packet.sha256 === "' + receipt["sha256"] + '"', page)
+        self.assertIn('./compare/index.html#', page)
+        comparison = (published / "compare" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(receipt["sha256"], comparison)
+        self.assertNotIn("_REPORT_JSON_", comparison)
+        self.assertNotIn("canonical_json", comparison)
 
     def test_invalid_metrics(self):
         for amount in ["NaN", "Infinity", "-5"]:

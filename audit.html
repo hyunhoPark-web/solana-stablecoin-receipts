@@ -40,6 +40,12 @@ button:hover{background:#dfebe3}
 .stat p{font-size:14px;color:#deece7}
 .explain{border-top:1px solid #48716a;color:#e0eeea;padding:16px clamp(15px,2.5vw,38px);font-size:15px}
 .source{color:var(--muted);font-size:13px;margin:12px 0 28px}
+.breakdown{border:0;padding:0;margin:-12px 0 26px}
+.breakdown summary{font-size:15px;color:var(--accent);padding:6px 0}
+.breakdown dl{margin:7px 0 0;max-width:640px}
+.breakdown .row{padding:7px 0;border-bottom:1px solid var(--rule)}
+.breakdown dd{margin:0;font-weight:650}
+.breakdown p{font-size:14px;color:var(--muted)}
 h2{font:500 clamp(26px,3vw,37px)/1.16 Georgia,serif;letter-spacing:-.032em}
 select{background:white;color:inherit;border:1px solid #78918b;font:600 14px system-ui;padding:11px 12px;max-width:100%;border-radius:6px}
 #scope{color:var(--muted);max-width:92ch;font-size:15px;margin:9px 0 16px}
@@ -70,12 +76,21 @@ footer{font-size:14px}footer button{border:1px solid var(--rule);border-radius:6
 @media print{body{background:#fff;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{width:100%;padding:0}.intro{display:block;padding:12px 0}.pick,nav,footer button,details,select{display:none}h1{font-size:32px}.cards{grid-template-columns:1fr 1fr;gap:8px}.nums{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 0}.stat{display:block;padding:0 12px}.stat b{font-size:26px}.stat+.stat{border:0}.dots{gap:2px}.details{display:block}.details div:last-child{text-align:left}.source{margin-bottom:12px}article{padding:12px}.row,.omit,.details,.count,.stat p{font-size:12px}.details b{font-size:15px}.explain{padding:9px 14px;font-size:13px}}
 </style>
 <main>
-<header><span class="brand"><i></i>Solana / Stablecoin receipts</span><nav><a href="https://stablecoin-receipts-demo.saju-day-studio.pages.dev/">Original report ↗</a><a href="https://github.com/hyunhoPark-web/solana-stablecoin-receipts#compare">Run it yourself ↗</a></nav></header>
+<header><span class="brand"><i></i>Solana / Stablecoin receipts</span><nav><a id="original" href="https://stablecoin-receipts-demo.saju-day-studio.pages.dev/">Original report ↗</a><a href="https://github.com/hyunhoPark-web/solana-stablecoin-receipts#compare">Run it yourself ↗</a></nav></header>
 <noscript>Enable JavaScript to compare the two observations.</noscript>
 <div class="intro"><div><h1>What changed on page one?</h1><p>Search results rotate. Before reporting a change in Solana pool reserves, hold the pool list steady and check the issuer’s token address, called a mint.</p></div>
 <div class="pick" role="group" aria-label="Token"><button aria-pressed="true" data-symbol="PYUSD">PYUSD</button><button aria-pressed="false" data-symbol="USDC">USDC</button></div></div>
 <div id="panel" aria-live="polite"><div class="nums" id="nums"></div><p class="explain" id="explain"></p></div>
 <div class="line source"><span id="dates"></span><span>Powered by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a> · Solana mainnet</span></div>
+<details class="breakdown">
+<summary id="breakdown-title">Where did the difference come from?</summary>
+<dl id="equation">
+<div class="row"><dt>Same pools with both values</dt><dd id="fixed"></dd></div>
+<div class="row"><dt>All other reported values</dt><dd id="remainder"></dd></div>
+<div class="row"><dt><strong>Page one change</strong></dt><dd id="overall"></dd></div>
+</dl>
+<p id="basis"></p>
+</details>
 <div class="line"><h2 id="title">Which pools fail the mint check?</h2><select aria-label="Pools to compare" id="mode"><option value="page">All ticker matches on page one</option><option value="shared">Same pools on both dates</option><option value="paired">Same pools with both reserves known</option></select></div>
 <p id="scope"></p>
 <div class="cards" id="cards" aria-live="polite"></div>
@@ -127,6 +142,19 @@ function show(s){
  ['02 / Same pools',change(c.paired,'total'),h.count+' with both values'],
  ['03 / Issuer match',change(c.paired,'matched'),(h.count-h.excluded)+' with the '+s+' mint']];
  el('nums').innerHTML=stats.map(v=>'<div class="stat"><small>'+v[0]+'</small><b>'+v[1]+'</b><p>'+v[2]+'</p></div>').join('');
+ const delta=data.reserve_change_usd[s];
+ el('equation').hidden=!delta;
+ el('breakdown-title').textContent=delta && Number(delta[0])*Number(delta[2])<0
+  ? 'Why do the page and the same pools move in opposite directions?' : 'Where did the difference come from?';
+ if(delta){
+  const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,signDisplay:'exceptZero'});
+  ['fixed','remainder','overall'].forEach((id,i)=>el(id).textContent=usd.format(Number(delta[i])));
+ }
+ el('basis').textContent=delta
+  ? 'Each line is the later sum minus the earlier sum, rounded to cents. Other values come from pools without a comparable figure on both dates. A pool can leave the results or lack a quote. Neither tells us how much money moved.'
+  : 'Both pages and at least one shared pool need reported reserve amounts on both dates to split the change.';
+ el('original').href=(location.protocol==='file:' && location.pathname.endsWith('/compare/index.html')
+  ? '../index.html' : 'https://stablecoin-receipts-demo.saju-day-studio.pages.dev/')+'#'+s;
  el('explain').textContent=s+' · '+g.count+' pools appeared on both pages. '+(p[0].count-g.count)+' appeared only on the first date and '+(p[1].count-g.count)+' only on the second. '+(g.count-h.count)+' shared pool'+(g.count-h.count===1?' was':'s were')+' missing at least one reserve value. A change in the search results alone cannot establish a deposit or withdrawal.';
  el('scope').textContent={page:'First page · Each date uses its own ticker matches. Missing metrics are excluded from the corresponding totals.',shared:'Shared addresses · Only pools present on both dates. Missing reserve values do not remove a pool from the volume comparison.',paired:'Matched sample · Only shared addresses with a known reserve on both dates. This also narrows the volume comparison.'}[m];
  el('cards').innerHTML=c[m].map(card).join('');
@@ -135,9 +163,21 @@ function show(s){
 }
 el('dates').textContent='Known reserve change · '+data.dates.map(t=>t.slice(0,10)).join(' → ')+' UTC';
 el('hashes').innerHTML=data.digests.map((v,i)=>'<p>'+stamp(data.dates[i])+' · SHA-256<br><code>'+v+'</code></p>').join('');
-document.querySelectorAll('[data-symbol]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.symbol)));
-el('mode').addEventListener('change',()=>show(document.querySelector('[aria-pressed=true]').dataset.symbol));
+function restore(){
+ const match=/^#(USDC|PYUSD)\/(page|shared|paired)$/.exec(location.hash);
+ el('mode').value=match?match[2]:'page';
+ show(match?match[1]:'PYUSD');
+}
+function choose(symbol){
+ show(symbol);
+ const fragment='#'+symbol+'/'+el('mode').value;
+ if(location.protocol==='file:')location.hash=fragment;
+ else history.replaceState(null,'',fragment);
+}
+window.addEventListener('hashchange',restore);
+document.querySelectorAll('[data-symbol]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.symbol)));
+el('mode').addEventListener('change',()=>choose(document.querySelector('[aria-pressed=true]').dataset.symbol));
 el('print').addEventListener('click',()=>window.print());
-show('PYUSD');
+restore();
 </script>
 </html>

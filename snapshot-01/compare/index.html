@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Test how a Solana stablecoin total changes when the same pools and exact issuer mints are compared.">
+<title>When a pool drops off page one · Solana stablecoin receipts</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f8f8f3;--ink:#112e31;--accent:#005c58;--rule:#cbd5cc;--hot:#f5bb50;--muted:#4a625f;--deep:#103739}
+body{margin:0;background:var(--paper);font:16px/1.52 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main{width:min(1140px,91%);margin:auto;padding-bottom:44px}
+a{color:var(--accent);text-underline-offset:.23em}
+a,button,summary{touch-action:manipulation}
+:focus-visible{outline:3px solid #b46402;outline-offset:4px}
+header,.line,nav,.row,footer,.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--ink);padding:19px 0 16px}
+.brand,small,.tag{font:700 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px}
+.brand i{display:block;width:20px;height:22px;transform:skew(-16deg);border-block:6px solid;background:linear-gradient(transparent 2px,#00635b 2px 8px,transparent 8px)}
+nav{gap:20px;font-size:.88rem}nav a{text-decoration:none;font-weight:630}
+h1,h2,p{margin:0}
+.intro{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;padding:36px 0 24px}
+h1{font:500 clamp(39px,5vw,67px)/1.04 Georgia,serif;letter-spacing:-.045em;max-width:16em;text-wrap:balance}
+.intro p{margin-top:13px;max-width:67ch;color:var(--muted)}
+.pick{gap:0;border:1px solid #54716d;border-radius:6px;overflow:hidden;width:max-content}
+button{border:0;font:650 14px/1.3 system-ui,sans-serif;color:var(--ink);cursor:pointer;background:transparent;padding:12px 17px;min-height:44px}
+.pick button[aria-pressed=true]{color:white;background:var(--deep)}
+.pick button:focus-visible{outline-offset:-4px}
+button:hover{background:#dfebe3}
+#panel{border-radius:14px;background:var(--deep);color:white;overflow:hidden}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0 27px}
+.stat{padding:0 clamp(15px,2.5vw,38px)}
+.stat+.stat{border-left:1px solid #507371}
+.stat small{color:#bfdad3}
+.stat b{display:block;font-size:clamp(35px,4.65vw,68px);line-height:1.13;letter-spacing:-.054em;margin:.12em 0;font-weight:580}
+.stat:first-child b{color:var(--hot)}
+.stat:last-child b{color:#a2e8c2}
+.stat p{font-size:14px;color:#deece7}
+.explain{border-top:1px solid #48716a;color:#e0eeea;padding:16px clamp(15px,2.5vw,38px);font-size:15px}
+.source{color:var(--muted);font-size:13px;margin:12px 0 28px}
+.breakdown{border:0;padding:0;margin:-12px 0 26px}
+.breakdown summary{font-size:15px;color:var(--accent);padding:6px 0}
+.breakdown dl{margin:7px 0 0;max-width:640px}
+.breakdown .row{padding:7px 0;border-bottom:1px solid var(--rule)}
+.breakdown dd{margin:0;font-weight:650}
+.breakdown p{font-size:14px;color:var(--muted)}
+h2{font:500 clamp(26px,3vw,37px)/1.16 Georgia,serif;letter-spacing:-.032em}
+select{background:white;color:inherit;border:1px solid #78918b;font:600 14px system-ui;padding:11px 12px;max-width:100%;border-radius:6px}
+#scope{color:var(--muted);max-width:92ch;font-size:15px;margin:9px 0 16px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+article{padding:21px 23px;background:white;border:1px solid var(--rule);border-radius:12px;min-width:0;break-inside:avoid}
+.tag{color:var(--accent)}
+.count{font-size:16px;font-weight:650}
+.dots{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;margin:14px 0 17px}
+.dots i{height:26px;background:var(--accent);border-radius:3px}
+.dots .out,.rail i,.key{background:repeating-linear-gradient(-45deg,#f8c86f 0px 4px,#d19120 4px 6px)}
+.row{font-size:14px;line-height:1.25}
+.row b{font-size:18px}
+.rail{display:flex;height:10px;background:#dce9e3;border-radius:3px;overflow:hidden;margin:6px 0 14px}
+.rail i{display:block}
+.rail.empty{background:none;border:1px dashed #93a6a2}
+.details{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--rule);margin-top:17px;padding-top:10px;font-size:13px;color:var(--muted)}
+.details b{display:block;color:var(--ink);font-size:19px}
+.details div:last-child{text-align:right}
+.omit{font-size:13px;color:var(--muted);margin-top:10px}
+.key{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px}
+details{padding:14px 0;border-block:1px solid var(--rule);margin:26px 0 18px}
+details p{max-width:90ch;margin:12px 0;font-size:15px}
+summary{cursor:pointer;font-weight:650}
+code{font-size:13px;overflow-wrap:anywhere}
+footer{font-size:14px}footer button{border:1px solid var(--rule);border-radius:6px}
+@media(max-width:780px){.intro,.cards{grid-template-columns:1fr;gap:14px}.intro{padding:23px 0 17px}.nums{grid-template-columns:1fr;padding:2px 18px}.stat{display:grid;grid-template-columns:1fr auto;padding:15px 0;align-items:center;gap:2px 8px}.stat+.stat{border:0;border-top:1px solid #48716a}.stat b{font-size:clamp(25px,6.6vw,40px);grid-column:2;grid-row:1/3}.stat p{font-size:12px}article{padding:18px 15px}.source{margin-bottom:20px}.intro p{font-size:15px}header{padding-top:15px}.explain{font-size:14px}.row,.count{font-size:14px}.details b{font-size:16px}}
+@media(max-width:370px){.stat{display:block}.details{display:block}.details div:last-child{text-align:left}.dots{gap:2px}}
+@media print{body{background:#fff;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{width:100%;padding:0}.intro{display:block;padding:12px 0}.pick,nav,footer button,details,select{display:none}h1{font-size:32px}.cards{grid-template-columns:1fr 1fr;gap:8px}.nums{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 0}.stat{display:block;padding:0 12px}.stat b{font-size:26px}.stat+.stat{border:0}.dots{gap:2px}.details{display:block}.details div:last-child{text-align:left}.source{margin-bottom:12px}article{padding:12px}.row,.omit,.details,.count,.stat p{font-size:12px}.details b{font-size:15px}.explain{padding:9px 14px;font-size:13px}}
+</style>
+<main>
+<header><span class="brand"><i></i>Solana / Stablecoin receipts</span><nav><a id="original" href="https://stablecoin-receipts-demo.saju-day-studio.pages.dev/">Original report ↗</a><a href="https://github.com/hyunhoPark-web/solana-stablecoin-receipts#compare">Run it yourself ↗</a></nav></header>
+<noscript>Enable JavaScript to compare the two observations.</noscript>
+<div class="intro"><div><h1>What changed on page one?</h1><p>Search results rotate. Before reporting a change in Solana pool reserves, hold the pool list steady and check the issuer’s token address, called a mint.</p></div>
+<div class="pick" role="group" aria-label="Token"><button aria-pressed="true" data-symbol="PYUSD">PYUSD</button><button aria-pressed="false" data-symbol="USDC">USDC</button></div></div>
+<div id="panel" aria-live="polite"><div class="nums" id="nums"></div><p class="explain" id="explain"></p></div>
+<div class="line source"><span id="dates"></span><span>Powered by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a> · Solana mainnet</span></div>
+<details class="breakdown">
+<summary id="breakdown-title">Where did the difference come from?</summary>
+<dl id="equation">
+<div class="row"><dt>Same pools with both values</dt><dd id="fixed"></dd></div>
+<div class="row"><dt>All other reported values</dt><dd id="remainder"></dd></div>
+<div class="row"><dt><strong>Page one change</strong></dt><dd id="overall"></dd></div>
+</dl>
+<p id="basis"></p>
+</details>
+<div class="line"><h2 id="title">Which pools fail the mint check?</h2><select aria-label="Pools to compare" id="mode"><option value="page">All ticker matches on page one</option><option value="shared">Same pools on both dates</option><option value="paired">Same pools with both reserves known</option></select></div>
+<p id="scope"></p>
+<div class="cards" id="cards" aria-live="polite"></div>
+<p class="source"><i class="key"></i> Stripes mark pools without the issuer mint and their share of each reported metric. Tiles show counts in groups, independent of search rank. Bars use a 0–100% scale.</p>
+<details>
+<summary>Check the calculation and the sources</summary>
+<p>The three changes at the top always compare the original search pages, pools with reserves on both dates, then the same set after checking both token addresses. Each change equals (later total ÷ earlier total − 1) × 100. The menu changes only the two cards.</p>
+<p>Each capture uses one <a href="https://docs.coingecko.com/reference/search-pools">pool search page</a> per symbol, with up to twenty unique pool addresses. An exact ticker on either side qualifies. The mint check compares both Solana addresses with <a href="https://docs.paxos.com/guides/stablecoin/pyusd/mainnet">Paxos for PYUSD</a> or <a href="https://developers.circle.com/stablecoins/usdc-contract-addresses">Circle for USDC</a>. Each symbol has its own sample. Never add the two pages together.</p>
+<p>The USD figures include both sides of each pool. Missing amounts stay outside sums and shares. The volume windows cover the 24 hours leading up to each observation. Provider data may be cached. A mismatch establishes only a difference in token identity. These pages cannot establish cash flows, market-wide liquidity, token backing or fraud.</p>
+<p>Each local receipt includes a separate finalized Solana supply query. The comparison uses pool addresses and mint identities, independent of those supply figures. SHA-256 fingerprints detect changes against a known copy. They do not authenticate the provider. Later reruns will observe different pages.</p>
+<div id="hashes"></div>
+</details>
+<footer><a id="issuer" href="https://docs.paxos.com/guides/stablecoin/pyusd/mainnet">Issuer reference ↗</a><button id="print" type="button">Print / Save PDF</button></footer>
+</main>
+<script id="data" type="application/json">{"dates":["2026-12-05T13:17:36+00:00","2026-12-12T18:43:04+00:00"],"digests":["210fcb971f919ab1ef366732198c27acbff893a553797be3a6be0da5e2542e21","f15fbef24cdc53e102e37f3e2efc87bdb6ab932201fee2642416d401571b6864"],"reserve_change_usd":{"USDC":["99718013.9338","-312363693.0815","-212645679.1477"],"PYUSD":["1891328.9566","-2708805027.8333","-2706913698.8767"]},"USDC":{"page":[{"count":20,"excluded":0,"reserve":{"known":20,"share":"0.00","matched":"4547674515.0586","total":"4547674515.0586"},"volume":{"known":20,"share":"0.00","matched":"26602291.797761952","total":"26602291.797761952"}},{"count":20,"excluded":0,"reserve":{"known":20,"share":"0.00","matched":"4335028835.9109","total":"4335028835.9109"},"volume":{"known":20,"share":"0.00","matched":"4398291.5276146701","total":"4398291.5276146701"}}],"shared":[{"count":18,"excluded":0,"reserve":{"known":18,"share":"0.00","matched":"3710217800.0933","total":"3710217800.0933"},"volume":{"known":18,"share":"0.00","matched":"26305230.389683114","total":"26305230.389683114"}},{"count":18,"excluded":0,"reserve":{"known":18,"share":"0.00","matched":"3809935814.0271","total":"3809935814.0271"},"volume":{"known":18,"share":"0.00","matched":"4189292.1697008658","total":"4189292.1697008658"}}],"paired":[{"count":18,"excluded":0,"reserve":{"known":18,"share":"0.00","matched":"3710217800.0933","total":"3710217800.0933"},"volume":{"known":18,"share":"0.00","matched":"26305230.389683114","total":"26305230.389683114"}},{"count":18,"excluded":0,"reserve":{"known":18,"share":"0.00","matched":"3809935814.0271","total":"3809935814.0271"},"volume":{"known":18,"share":"0.00","matched":"4189292.1697008658","total":"4189292.1697008658"}}]},"PYUSD":{"page":[{"count":20,"excluded":2,"reserve":{"known":19,"share":"99.24","matched":"28298639.8708","total":"3729255537.7340"},"volume":{"known":20,"share":"0.37","matched":"40091431.4126260618","total":"40240296.6640033391"}},{"count":20,"excluded":1,"reserve":{"known":19,"share":"97.24","matched":"28241619.6301","total":"1022341838.8573"},"volume":{"known":20,"share":"2.30","matched":"4878159.4508793682","total":"4992930.6985814672"}}],"shared":[{"count":17,"excluded":1,"reserve":{"known":16,"share":"97.23","matched":"28297491.5786","total":"1020446829.9585"},"volume":{"known":17,"share":"0.37","matched":"40091266.8757614388","total":"40240078.1199254558"}},{"count":17,"excluded":1,"reserve":{"known":16,"share":"97.24","matched":"28237939.6879","total":"1022338158.9151"},"volume":{"known":17,"share":"2.30","matched":"4878158.3090596198","total":"4992929.5567617188"}}],"paired":[{"count":16,"excluded":1,"reserve":{"known":16,"share":"97.23","matched":"28297491.5786","total":"1020446829.9585"},"volume":{"known":16,"share":"0.52","matched":"28665918.1441176388","total":"28814729.3882816558"}},{"count":16,"excluded":1,"reserve":{"known":16,"share":"97.24","matched":"28237939.6879","total":"1022338158.9151"},"volume":{"known":16,"share":"7.31","matched":"1454737.8626899798","total":"1569509.1103920788"}}]}}</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent);
+const el=id=>document.getElementById(id);
+const stamp=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
+function cash(n){
+ if(n===null)return 'Unavailable';
+ const x=Number(n),unit=x>=1e9?'B':x>=1e6?'M':x>=1e3?'K':'';
+ return '$'+(x/({B:1e9,M:1e6,K:1e3}[unit]||1)).toLocaleString('en-US',{maximumFractionDigits:3})+unit;
+}
+function change(rows,k){
+ const a=rows[0].reserve[k],b=rows[1].reserve[k];
+ if(!Number(a)||b===null)return 'N/A';
+ const d=(Number(b)/Number(a)-1)*100;
+ return (d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(2)+'%';
+}
+function bar(v,label){
+ const known=v.share!==null;
+ return '<div class="row"><span>'+label+'</span><b>'+(known?v.share+'%':'N/A')+'</b></div><div aria-hidden="true" class="rail'+(known?'':' empty')+'"><i style="width:'+(v.share||0)+'%"></i></div>';
+}
+function card(r,i){
+ const t='<div class="line"><span class="tag">'+stamp(data.dates[i])+'</span><span class="count">'+r.excluded+' of '+r.count+' unmatched</span></div>';
+ if(!r.count)return '<article>'+t+'<p>No qualifying pools.</p></article>';
+ const v=r.reserve,w=r.volume;
+ return '<article>'+t+'<div class="dots" aria-hidden="true" style="--n:'+r.count+'">'+'<i class="out"></i>'.repeat(r.excluded)+'<i></i>'.repeat(r.count-r.excluded)+'</div>'+
+ bar(v,'Share of known reserves')+bar(w,'Share of known 24h volume')+
+ '<div class="details"><div>Known reserves<b>'+cash(v.total)+'</b></div><div>After mint check<b>'+cash(v.matched)+'</b></div></div>'+
+ '<p class="omit">Reported values · reserves '+v.known+'/'+r.count+' · volume '+w.known+'/'+r.count+'</p></article>';
+}
+function show(s){
+ document.querySelectorAll('[data-symbol]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.symbol===s)));
+ const c=data[s],p=c.page,g=c.shared[0],h=c.paired[0],m=el('mode').value;
+ const stats=[['01 / Page one',change(p,'total'),p[0].reserve.known+' → '+p[1].reserve.known+' reported values'],
+ ['02 / Same pools',change(c.paired,'total'),h.count+' with both values'],
+ ['03 / Issuer match',change(c.paired,'matched'),(h.count-h.excluded)+' with the '+s+' mint']];
+ el('nums').innerHTML=stats.map(v=>'<div class="stat"><small>'+v[0]+'</small><b>'+v[1]+'</b><p>'+v[2]+'</p></div>').join('');
+ const delta=data.reserve_change_usd[s];
+ el('equation').hidden=!delta;
+ el('breakdown-title').textContent=delta && Number(delta[0])*Number(delta[2])<0
+  ? 'Why do the page and the same pools move in opposite directions?' : 'Where did the difference come from?';
+ if(delta){
+  const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,signDisplay:'exceptZero'});
+  ['fixed','remainder','overall'].forEach((id,i)=>el(id).textContent=usd.format(Number(delta[i])));
+ }
+ el('basis').textContent=delta
+  ? 'Each line is the later sum minus the earlier sum, rounded to cents. Other values come from pools without a comparable figure on both dates. A pool can leave the results or lack a quote. Neither tells us how much money moved.'
+  : 'Both pages and at least one shared pool need reported reserve amounts on both dates to split the change.';
+ el('original').href=(location.protocol==='file:' && location.pathname.endsWith('/compare/index.html')
+  ? '../index.html' : 'https://stablecoin-receipts-demo.saju-day-studio.pages.dev/')+'#'+s;
+ el('explain').textContent=s+' · '+g.count+' pools appeared on both pages. '+(p[0].count-g.count)+' appeared only on the first date and '+(p[1].count-g.count)+' only on the second. '+(g.count-h.count)+' shared pool'+(g.count-h.count===1?' was':'s were')+' missing at least one reserve value. A change in the search results alone cannot establish a deposit or withdrawal.';
+ el('scope').textContent={page:'First page · Each date uses its own ticker matches. Missing metrics are excluded from the corresponding totals.',shared:'Shared addresses · Only pools present on both dates. Missing reserve values do not remove a pool from the volume comparison.',paired:'Matched sample · Only shared addresses with a known reserve on both dates. This also narrows the volume comparison.'}[m];
+ el('cards').innerHTML=c[m].map(card).join('');
+ el('issuer').href=s==='PYUSD'?'https://docs.paxos.com/guides/stablecoin/pyusd/mainnet':'https://developers.circle.com/stablecoins/usdc-contract-addresses';
+ el('issuer').textContent=s+' · issuer mint reference ↗';
+}
+el('dates').textContent='Known reserve change · '+data.dates.map(t=>t.slice(0,10)).join(' → ')+' UTC';
+el('hashes').innerHTML=data.digests.map((v,i)=>'<p>'+stamp(data.dates[i])+' · SHA-256<br><code>'+v+'</code></p>').join('');
+function restore(){
+ const match=/^#(USDC|PYUSD)\/(page|shared|paired)$/.exec(location.hash);
+ el('mode').value=match?match[2]:'page';
+ show(match?match[1]:'PYUSD');
+}
+function choose(symbol){
+ show(symbol);
+ const fragment='#'+symbol+'/'+el('mode').value;
+ if(location.protocol==='file:')location.hash=fragment;
+ else history.replaceState(null,'',fragment);
+}
+window.addEventListener('hashchange',restore);
+document.querySelectorAll('[data-symbol]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.symbol)));
+el('mode').addEventListener('change',()=>choose(document.querySelector('[aria-pressed=true]').dataset.symbol));
+el('print').addEventListener('click',()=>window.print());
+restore();
+</script>
+</html>

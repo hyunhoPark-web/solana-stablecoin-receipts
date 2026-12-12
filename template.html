@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex, follow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solana Stablecoin Receipts</title>
   <style>
@@ -18,6 +19,12 @@
     .intro { padding-block: clamp(36px, 7vw, 72px); }
     .intro p { max-width: 65ch; margin: .85rem 0 0; color: #d6e7e5; }
     .intro .captured { font-size: .9rem; color: #bce0d3; }
+    .compare-link { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 1rem;
+      margin-top: 1.35rem; padding: .65rem 1rem; background: #c2f3df; color: #103d38;
+      border-radius: .48rem; text-decoration: none; line-height: 1.55; }
+    .compare-link span { font-size: .89rem; }
+    .compare-link:hover, .compare-link:focus-visible { background: #fff; }
+    .compare-link:hover strong { text-decoration: underline; }
     h1 { font-size: clamp(2.05rem, 5.8vw, 4.1rem); font-weight: 700; line-height: 1.04;
       margin: 0; letter-spacing: -.053em; }
     h2 { margin: 0 0 .5rem; font-size: clamp(1.3rem, 2.8vw, 1.8rem); line-height: 1.2; letter-spacing: -.025em; }
@@ -64,6 +71,7 @@
       <p>Check which pools contain an issuer's mint, see where reported reserves are concentrated, and keep the source evidence with your research.</p>
       <p class="captured" id="captured"></p>
       <p class="captured">Powered by <a style="color:inherit" href="https://www.coingecko.com/en/api/">CoinGecko API</a></p>
+      <a class="compare-link" id="compare-link" hidden><strong id="compare-label"></strong><span>Dec 5 vs Dec 12, 2026 →</span></a>
     </div>
   </header>
   <main class="frame">
@@ -161,6 +169,13 @@
 
     function select(symbol) {
       const asset = data.assets[symbol];
+      // Only the published first receipt has a companion observation.
+      if (packet.sha256 === "210fcb971f919ab1ef366732198c27acbff893a553797be3a6be0da5e2542e21") {
+        const link = get("compare-link");
+        link.href = "./compare/index.html#" + symbol + "/paired";
+        set("compare-label", "Compare the same " + symbol + " pools");
+        link.hidden = false;
+      }
       for (const button of document.querySelectorAll("[data-asset]")) {
         button.setAttribute("aria-pressed", String(button.dataset.asset === symbol));
       }
@@ -203,7 +218,10 @@
     }
 
     for (const button of document.querySelectorAll("[data-asset]")) {
-      button.addEventListener("click",()=>select(button.dataset.asset));
+      button.addEventListener("click",()=>{
+        select(button.dataset.asset);
+        if (location.protocol !== "file:") history.replaceState(null, "", "#" + button.dataset.asset);
+      });
     }
     get("save").addEventListener("click",()=>{
       const url = URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)],{type:"application/json"}));
@@ -213,7 +231,9 @@
     });
     set("captured","Solana mainnet · Recorded " + new Date(data.to_utc).toISOString().replace("T"," ").slice(0,19) + " UTC");
     set("digest",packet.sha256);
-    select("USDC");
+    const fromLink = () => select(location.hash === "#PYUSD" ? "PYUSD" : "USDC");
+    window.addEventListener("hashchange", fromLink);
+    fromLink();
     (async ()=>{
       try {
         const bytes = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(packet.canonical_json));

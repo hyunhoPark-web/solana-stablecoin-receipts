@@ -77,10 +77,26 @@ def summarize(pools, keys):
     return result
 
 
+def reserve_change(page, paired):
+    """Split the observed dollar change without subtracting incompatible percentages."""
+    # Totals can exceed the single-row bound enforced by number().
+    def total_delta(rows):
+        a, b = (r["reserve"]["total"] for r in rows)
+        return None if a is None or b is None else Decimal(b) - Decimal(a)
+
+    with localcontext() as ctx:
+        ctx.prec = 100
+        all_known, common = total_delta(page), total_delta(paired)
+        if all_known is None or common is None:
+            return None
+        return [str(common), str(all_known - common), str(all_known)]
+
+
 def compare(first, second):
     a, b = load(first), load(second)
     require(a[1] < b[0], "Use two distinct, nonoverlapping observations in chronological order")
-    report = {"dates": [item[1].isoformat() for item in (a, b)], "digests": [a[2], b[2]]}
+    report = {"dates": [item[1].isoformat() for item in (a, b)], "digests": [a[2], b[2]],
+              "reserve_change_usd": {}}
     with localcontext() as ctx:
         ctx.prec = 100
         for ticker in ASSETS:
@@ -94,6 +110,8 @@ def compare(first, second):
                 "shared": [summarize(g, shared) for g in (left, right)],
                 "paired": [summarize(g, paired) for g in (left, right)],
             }
+            report["reserve_change_usd"][ticker] = reserve_change(
+                report[ticker]["page"], report[ticker]["paired"])
     return report
 
 

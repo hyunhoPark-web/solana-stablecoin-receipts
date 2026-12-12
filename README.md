@@ -6,7 +6,9 @@ A pool search for a stablecoin symbol can return assets from different issuers. 
 
 [Open the verified browser demo](https://stablecoin-receipts-demo.saju-day-studio.pages.dev/).
 
-**[Compare two dates in the interactive audit →](https://mint-audit.saju-day-studio.pages.dev/)** The reported reserve total on the first PYUSD search page fell 72.59%. What happens if the list of pools is held fixed? [Reproduce the comparison](#compare).
+**[Why did the USDC numbers move in opposite directions?](https://stablecoin-receipts-demo.saju-day-studio.pages.dev/compare/#USDC/paired)** Open the dollar breakdown beneath the three figures. Page one lost two pools and gained two others. The 18 pools on both pages had higher total reserves on the second date. The pages alone cannot show withdrawals.
+
+[Try PYUSD with the same filters](https://stablecoin-receipts-demo.saju-day-studio.pages.dev/compare/#PYUSD/paired) or [reproduce the comparison](#compare). The selected token and sample travel with the URL. For a fully offline walkthrough, open `snapshot-01/index.html`, pick a token and follow **Compare the same pools**. No wallet, signup or API key is needed.
 
 Powered by [CoinGecko API](https://www.coingecko.com/en/api/).
 
@@ -45,6 +47,12 @@ python -B audit.py snapshot-01/receipt.json local-second/receipt.json --out loca
 Use fresh output names for each run. Input receipts must have non-overlapping UTC windows, earliest first. The capture needs network access. The audit runs offline and reads no credentials. It checks each SHA-256 digest, re-derives identifiers independently of cached flags, and compares known amounts with decimal arithmetic. The browser rounds for display. The menu restricts the two lower cards. For the final sample it also restricts volume to pools with both reserve values.
 
 Only derived comparisons and fingerprints from the follow-up are published. Its raw receipt stays local. The two-date view preserves the example outcome. A fresh capture tests the method on a new page, so it will produce different numbers. A digest detects changes against a known copy and cannot prove origin. Neither snapshot measures network-wide liquidity, asset backing, or the amount available to trade.
+
+### Reading the dollar breakdown
+
+The two percentages have different starting totals. Compare dollar changes instead. For USDC the 18 common pools gained $99,718,013.93 in reported reserves. The difference between the other reported amounts was −$312,363,693.08. Together they explain the page change of −$212,645,679.15. These are changes in the results of a search, not a measure of fund flows.
+
+The saved [two-date report](snapshot-01/compare/index.html) contains the same derived statistics as the [standalone version](https://mint-audit.saju-day-studio.pages.dev/). [Powered by CoinGecko API](https://www.coingecko.com/en/api/).
 
 ## How CoinGecko API is used
 
